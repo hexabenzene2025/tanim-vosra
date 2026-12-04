@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Custom Stick Shooter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top HUD */
+    #hud {
+      position: fixed;
+      top: 18px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 0 20px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: none;
+      background: #232733;
+      color: #fff;
+      font-size: 20px;
+      font-weight: bold;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.94);
+    }
+
+    #score-box {
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    #kills-count {
+      font-size: 36px;
+      font-weight: 900;
+      color: #111;
+      line-height: 1;
+    }
+
+    #kills-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.96);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 20;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: 40px;
+      font-weight: 900;
+      font-style: italic;
+      color: #111;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: #444;
+      margin-bottom: 24px;
+      font-weight: 600;
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #ffdf38, #f2b705);
+      color: #111;
+      border: none;
+      padding: 16px 46px;
+      font-size: 22px;
+      font-weight: 900;
+      border-radius: 50px;
+      box-shadow: 0 8px 20px rgba(242, 183, 5, 0.45);
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+
+    .secondary-btn {
+      background: #1f2430;
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      margin-bottom: 18px;
+    }
+
+    .instructions {
+      font-size: 14px;
+      color: #333;
+      line-height: 1.8;
+      background: #f4f6fa;
+      padding: 14px 20px;
+      border-radius: 16px;
+      max-width: 340px;
+    }
+
+    /* Customization Modal */
+    #custom-panel {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 18, 25, 0.85);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .panel-card {
+      background: #fff;
+      width: 100%;
+      max-width: 400px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 20px;
+      text-align: left;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-card h2 {
+      font-size: 20px;
+      margin-bottom: 14px;
+      color: #111;
+      text-align: center;
+    }
+
+    .input-group {
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: #f5f7fb;
+      border-radius: 12px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #222;
+      margin-bottom: 6px;
+    }
+
+    .input-group input[type="file"] {
+      width: 100%;
+      font-size: 13px;
+    }
+
+    .status-text {
+      font-size: 11px;
+      color: #198754;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .close-panel-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: #111;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <button id="open-custom-hud" class="hud-btn" title="Customize">⚙️</button>
+    <div id="score-box">
+      <div id="kills-count">0</div>
+      <div id="kills-label">TOTAL KILLS</div>
+    </div>
+    <button id="pause-btn" class="hud-btn" title="Pause">❚❚</button>
+  </div>
+
+  <!-- Start Menu -->
+  <div id="start-screen" class="overlay">
+    <h1>STICK SHOOTER</h1>
+    <div class="subtitle">ENDLESS CUSTOM EDITION</div>
+    <button id="play-btn" class="primary-btn">▶ PLAY</button>
+    <button id="open-custom-menu" class="secondary-btn">🎨 ছবি ও সাউন্ড সেট করো</button>
+    <div class="instructions">
+      🎯 স্ক্রিনে <b>HOLD</b> করলে Aim লাইন বের হবে<br>
+      🔥 আঙুল <b>RELEASE</b> করলে Laser ফায়ার হবে<br>
+      🔊 নিচে/উপরে গিয়ার আইকন থেকে নিজের ছবি ও সাউন্ড দাও
+    </div>
+  </div>
+
+  <!-- Pause Menu -->
+  <div id="pause-screen" class="overlay hidden" style="background: rgba(20,24,33,0.88); color: #fff;">
+    <h1 style="color: #ffdf38; margin-bottom: 24px;">❚❚ PAUSED</h1>
+    <button id="resume-btn" class="primary-btn">▶ RESUME</button>
+    <button id="menu-btn" class="secondary-btn">🏠 MAIN MENU</button>
+  </div>
+
+  <!-- Custom Images & Sounds Modal -->
+  <div id="custom-panel" class="hidden">
+    <div class="panel-card">
+      <h2>🎨 কাস্টম ছবি ও সাউন্ড সেটিংস</h2>
+
+      <div class="input-group">
+        <label>🛏️ শুয়ে থাকা প্লেয়ারের মুখের ছবি (Shooter Face):</label>
+        <input type="file" id="shooter-img-input" accept="image/*" />
+        <div id="shooter-status" class="status-text">ডিফল্ট কার্টুন মুখ সেট করা আছে</div>
+      </div>
+
+      <div class="input-group">
+        <label>🎯 উড়ন্ত টার্গেটের মুখের ছবি (একাধিক সিলেক্ট করতে পারো):</label>
+        <input type="file" id="target-img-input" accept="image/*" multiple />
+        <div id="target-status" class="status-text">ডিফল্ট কার্টুন মুখ সেট করা আছে</div>
+      </div>
+
+      <div class="input-group">
+        <label>🔫 Fire Sound (লেজার ফায়ারের সাউন্ড MP3/WAV):</label>
+        <input type="file" id="fire-sound-input" accept="audio/*" />
+        <div id="fire-sound-status" class="status-text">ডিফল্ট লেজার সাউন্ড চালু আছে</div>
+      </div>
+
+      <div class="input-group">
+        <label>💥 Target Hit Sound (টার্গেট মরলে যে ভয়েস/সাউন্ড বাজবে):</label>
+        <input type="file" id="hit-sound-input" accept="audio/*" />
+        <div id="hit-sound-status" class="status-text">ডিফল্ট হিট সাউন্ড চালু আছে</div>
+      </div>
+
+      <div class="input-group">
+        <label>💨 Fire Miss Sound (গুলি মিস হলে যে সাউন্ড বাজবে):</label>
+        <input type="file" id="miss-sound-input" accept="audio/*" />
+        <div id="miss-sound-status" class="status-text">ডিফল্ট মিস সাউন্ড চালু আছে</div>
+      </div>
+
+      <button id="close-custom-btn" class="close-panel-btn">✅ সেভ ও বন্ধ করো</button>
+    </div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elements
+    const startScreen = document.getElementById('start-screen');
+    const pauseScreen = document.getElementById('pause-screen');
+    const customPanel = document.getElementById('custom-panel');
+    const hud = document.getElementById('hud');
+    const killsCountEl = document.getElementById('kills-count');
+
+    // Game State
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    let gameState = 'MENU'; // MENU, PLAYING, PAUSED
+    let kills = 0;
+    let isAiming = false;
+    let aimAngle = -Math.PI / 2;
+
+    // Shooter Bed Position
+    const shooter = {
+      x: width * 0.5,
+      y: height * 0.80,
+      gunOffsetX: 12,
+      gunOffsetY: -18
+    };
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      shooter.x = width * 0.5;
+      shooter.y = height * 0.80;
+    });
+
+    // ==========================================
+    // ১. কাস্টম ছবি ও সাউন্ড কনফিগারেশন
+    // চাইলে নিচের খালি জায়গায় সরাসরি ফাইল পাথ/লিংক দিতে পারো:
+    // যেমন: const DEFAULT_FIRE_SOUND = "fire.mp3";
+    // ==========================================
+    const DEFAULT_SHOOTER_IMG = "";
+    const DEFAULT_TARGET_IMGS = [];
+    const DEFAULT_FIRE_SOUND = "";
+    const DEFAULT_HIT_SOUND = "";
+    const DEFAULT_MISS_SOUND = "";
+
+    let shooterFaceImg = null;
+    let targetFaceImgs = [];
+
+    let customFireAudio = DEFAULT_FIRE_SOUND ? new Audio(DEFAULT_FIRE_SOUND) : null;
+    let customHitAudio = DEFAULT_HIT_SOUND ? new Audio(DEFAULT_HIT_SOUND) : null;
+    let customMissAudio = DEFAULT_MISS_SOUND ? new Audio(DEFAULT_MISS_SOUND) : null;
+
+    if (DEFAULT_SHOOTER_IMG) {
+      const img = new Image();
+      img.src = DEFAULT_SHOOTER_IMG;
+      shooterFaceImg = img;
+    }
+    DEFAULT_TARGET_IMGS.forEach(src => {
+      const img = new Image();
+      img.src = src;
+      targetFaceImgs.push(img);
+    });
+
+    // Web Audio API (Fallback Synthesized Sounds যদি কাস্টম অডিও না দেওয়া হয়)
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSynthSound(type) {
+      ensureAudioCtx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if (type === 'fire') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(850, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.16);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'hit') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(580, now + 0.22);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } else if (type === 'miss') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.25);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+    function playGameSound(type) {
+      if (type === 'fire') {
+        if (customFireAudio) {
+          customFireAudio.currentTime = 0;
+          customFireAudio.play().catch(() => {});
+        } else {
+          playSynthSound('fire');
+        }
+      } else if (type === 'hit') {
+        if (customHitAudio) {
+          customHitAudio.currentTime = 0;
+          customHitAudio.play().catch(() => {});
+        } else {
+          playSynthSound('hit');
+        }
+      } else if (type === 'miss') {
+        if (customMissAudio) {
+          customMissAudio.currentTime = 0;
+          customMissAudio.play().catch(() => {});
+        } else {
+          playSynthSound('miss');
+        }
+      }
+    }
+
+    // File Upload Listeners
+    document.getElementById('shooter-img-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      shooterFaceImg = img;
+      document.getElementById('shooter-status').textContent = '✅ নতুন ছবি যুক্ত হয়েছে: ' + file.name;
+    });
+
+    document.getElementById('target-img-input').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      targetFaceImgs = files.map(file => {
+        const img = new Image();
+        img.src = URL.createObjectURL(file);
+        return img;
+      });
+      document.getElementById('target-status').textContent = `✅ ${files.length}টি টার্গেট ছবি যুক্ত হয়েছে!`;
+    });
+
+    document.getElementById('fire-sound-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      customFireAudio = new Audio(URL.createObjectURL(file));
+      document.getElementById('fire-sound-status').textContent = '✅ ফায়ার সাউন্ড সেট: ' + file.name;
+    });
+
+    document.getElementById('hit-sound-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      customHitAudio = new Audio(URL.createObjectURL(file));
+      document.getElementById('hit-sound-status').textContent = '✅ টার্গেট হিট সাউন্ড সেট: ' + file.name;
+    });
+
+    document.getElementById('miss-sound-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      customMissAudio = new Audio(URL.createObjectURL(file));
+      document.getElementById('miss-sound-status').textContent = '✅ ফায়ার মিস সাউন্ড সেট: ' + file.name;
+    });
+
+    // ==========================================
+    // ২. টার্গেট, লেজার ও পার্টিকেল লজিক
+    // ==========================================
+    let target = null;
+    let lasers = [];
+    let particles = [];
+    let floatingTexts = [];
+    let targetIndex = 0;
+
+    function spawnTarget() {
+      const fromLeft = Math.random() < 0.5;
+      const startX = fromLeft ? -50 : width + 50;
+      const startY = height * (0.22 + Math.random() * 0.28);
+      const speed = 2.6 + Math.min(kills * 0.15, 4.5);
+
+      let faceImg = null;
+      if (targetFaceImgs.length > 0) {
+        faceImg = targetFaceImgs[targetIndex % targetFaceImgs.length];
+        targetIndex++;
+      }
+
+      target = {
+        x: startX,
+        y: startY,
+        vx: fromLeft ? speed : -speed,
+        vy: (Math.random() - 0.5) * 2.2,
+        radius: 34,
+        angle: 0,
+        spinSpeed: (fromLeft ? 1 : -1) * 0.04,
+        state: 'FLYING', // FLYING, HIT_FALLING
+        faceImg: faceImg,
+        limbPhase: 0
+      };
+    }
+
+    function createHitExplosion(x, y) {
+      const colors = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#ff6b81', '#eccc68'];
+      for (let i = 0; i < 26; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 4 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1.0
+        });
+      }
+      floatingTexts.push({
+        x, y: y - 20,
+        text: '+1',
+        life: 1.0,
+        color: '#111'
+      });
+    }
+
+    // Line-Circle Intersection (লেজার টার্গেটকে হিট করেছে কি না চেক করা)
+    function checkLaserHit(x1, y1, x2, y2, cx, cy, r) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      let t = ((cx - x1) * dx + (cy - y1) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      const closestX = x1 + t * dx;
+      const closestY = y1 + t * dy;
+      const distSq = (cx - closestX) ** 2 + (cy - closestY) ** 2;
+      return distSq <= r * r;
+    }
+
+    function fireLaser() {
+      const gunX = shooter.x + shooter.gunOffsetX;
+      const gunY = shooter.y + shooter.gunOffsetY;
+      const maxLen = Math.max(width, height) * 1.4;
+      const endX = gunX + Math.cos(aimAngle) * maxLen;
+      const endY = gunY + Math.sin(aimAngle) * maxLen;
+
+      // ১. ফায়ার সাউন্ড বাজবে
+      playGameSound('fire');
+
+      lasers.push({
+        x1: gunX,
+        y1: gunY,
+        x2: endX,
+        y2: endY,
+        life: 1.0
+      });
+
+      // ২. টার্গেট হিট নাকি মিস চেক করা
+      if (target && target.state === 'FLYING' && checkLaserHit(gunX, gunY, endX, endY, target.x, target.y, target.radius + 8)) {
+        // HIT!
+        kills++;
+        killsCountEl.textContent = kills;
+        target.state = 'HIT_FALLING';
+        target.vy = -6;
+        target.vx *= 0.4;
+        target.spinSpeed = 0.28;
+        createHitExplosion(target.x, target.y);
+
+        // সামান্য দেরিতে টার্গেটের ভয়েস/হিট সাউন্ড প্লে হবে
+        setTimeout(() => playGameSound('hit'), 90);
+      } else {
+        // MISS!
+        floatingTexts.push({
+          x: gunX + Math.cos(aimAngle) * 120,
+          y: gunY + Math.sin(aimAngle) * 120,
+          text: 'MISS!',
+          life: 0.9,
+          color: '#e63946'
+        });
+        setTimeout(() => playGameSound('miss'), 80);
+      }
+    }
+
+    // ==========================================
+    // ৩. ড্রয়িং ফাংশন (বিছানা, শুয়ে থাকা ক্যারেক্টার ও উড়ন্ত স্টিকম্যান)
+    // ==========================================
+    function drawFace(img, x, y, radius, isShooter) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, x - radius, y - radius, radius * 2, radius * 2);
+      } else {
+        // Default Cartoon Face
+        ctx.fillStyle = isShooter ? '#ffddb3' : '#ffd1a4';
+        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+
+        // Hair
+        ctx.fillStyle = isShooter ? '#4a2e16' : '#1e1e1e';
+        ctx.beginPath();
+        ctx.arc(x, y - radius * 0.25, radius * 0.95, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Eyes
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(x - radius * 0.32, y - radius * 0.05, radius * 0.12, 0, Math.PI * 2);
+        ctx.arc(x + radius * 0.32, y - radius * 0.05, radius * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isShooter) {
+          // Glasses
+          ctx.strokeStyle = '#222';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(x - radius * 0.62, y - radius * 0.25, radius * 0.5, radius * 0.38);
+          ctx.strokeRect(x + radius * 0.12, y - radius * 0.25, radius * 0.5, radius * 0.38);
+        }
+
+        // Mouth
+        ctx.beginPath();
+        ctx.arc(x, y + radius * 0.28, radius * 0.28, 0, Math.PI);
+        ctx.strokeStyle = '#900';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Face Border
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    function drawBedAndShooter() {
+      const bx = shooter.x;
+      const by = shooter.y;
+
+      ctx.save();
+      ctx.translate(bx, by);
+
+      // Bed Frame & Headboard
+      ctx.fillStyle = '#2b2d42';
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 3;
+
+      // Headboard
+      ctx.beginPath();
+      ctx.roundRect(-135, -75, 22, 115, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Footboard
+      ctx.beginPath();
+      ctx.roundRect(115, -35, 18, 75, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mattress
+      ctx.fillStyle = '#e9ecef';
+      ctx.beginPath();
+      ctx.roundRect(-115, -22, 232, 42, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pillow
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(-88, -28, 26, 14, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Blanket (কম্বল)
+      ctx.fillStyle = '#4f6d7a';
+      ctx.beginPath();
+      ctx.roundRect(-55, -28, 172, 46, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Stickman Body on Blanket
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-45, -14);
+      ctx.lineTo(55, -8);
+      // Legs
+      ctx.lineTo(95, -22);
+      ctx.moveTo(55, -8);
+      ctx.lineTo(95, 2);
+      ctx.stroke();
+
+      // Shooter Head
+      drawFace(shooterFaceImg, -72, -32, 27, true);
+
+      // Aiming Arm / Laser Pointer
+      ctx.save();
+      ctx.translate(shooter.gunOffsetX, shooter.gunOffsetY);
+      ctx.rotate(aimAngle);
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-25, 4);
+      ctx.lineTo(18, 0);
+      ctx.stroke();
+
+      // Gun Tip
+      ctx.fillStyle = '#ff4757';
+      ctx.beginPath();
+      ctx.arc(20, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawTarget(t) {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.angle);
+
+      const wave = Math.sin(t.limbPhase) * 14;
+
+      // Stickman Body & Limbs
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+
+      // Spine
+      ctx.beginPath();
+      ctx.moveTo(0, 22);
+      ctx.lineTo(0, 62);
+      ctx.stroke();
+
+      // Arms
+      ctx.beginPath();
+      ctx.moveTo(-26, 30 + wave);
+      ctx.lineTo(0, 38);
+      ctx.lineTo(26, 30 - wave);
+      ctx.stroke();
+
+      // Legs
+      ctx.beginPath();
+      ctx.moveTo(-20, 88 - wave);
+      ctx.lineTo(0, 62);
+      ctx.lineTo(20, 88 + wave);
+      ctx.stroke();
+
+      // Hands & Feet circles
+      ctx.fillStyle = '#111';
+      [[-26, 30 + wave], [26, 30 - wave], [-20, 88 - wave], [20, 88 + wave]].forEach(([px, py]) => {
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Target Face
+      drawFace(t.faceImg, 0, 0, t.radius, false);
+
+      ctx.restore();
+    }
+
+    // ==========================================
+    // ৪. গেম লুপ ও টাচ কন্ট্রোল
+    // ==========================================
+    function updateAim(clientX, clientY) {
+      const gunX = shooter.x + shooter.gunOffsetX;
+      const gunY = shooter.y + shooter.gunOffsetY;
+      let angle = Math.atan2(clientY - gunY, clientX - gunX);
+      // উপরের দিকে এম সীমাবদ্ধ রাখা
+      if (angle > -0.15 && angle < Math.PI / 2) angle = -0.15;
+      if (angle >= Math.PI / 2 || angle < -Math.PI + 0.15) angle = -Math.PI + 0.15;
+      aimAngle = angle;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (gameState !== 'PLAYING') return;
+      ensureAudioCtx();
+      isAiming = true;
+      updateAim(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (gameState !== 'PLAYING' || !isAiming) return;
+      updateAim(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (gameState !== 'PLAYING' || !isAiming) return;
+      isAiming = false;
+      fireLaser();
+    });
+
+    function update() {
+      if (gameState !== 'PLAYING') return;
+
+      if (!target) spawnTarget();
+
+      if (target) {
+        target.x += target.vx;
+        target.y += target.vy;
+        target.angle += target.spinSpeed;
+        target.limbPhase += 0.18;
+
+        if (target.state === 'FLYING') {
+          // স্ক্রিনের ডানে-বামে বাউন্স
+          if (target.x < 40 && target.vx < 0) target.vx *= -1;
+          if (target.x > width - 40 && target.vx > 0) target.vx *= -1;
+          // উপরে-নিচে বাউন্স
+          if (target.y < 110 && target.vy < 0) target.vy *= -1;
+          if (target.y > height * 0.56 && target.vy > 0) target.vy *= -1;
+        } else if (target.state === 'HIT_FALLING') {
+          target.vy += 0.55; // Gravity
+          if (target.y > height + 100) {
+            spawnTarget();
+          }
+        }
+      }
+
+      // Lasers fade out
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        lasers[i].life -= 0.08;
+        if (lasers[i].life <= 0) lasers.splice(i, 1);
+      }
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.25;
+        p.life -= 0.03;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Floating Texts
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 1.2;
+        ft.life -= 0.025;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Helper Text on Screen
+      if (gameState === 'PLAYING') {
+        ctx.fillStyle = '#444';
+        ctx.font = '700 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('HOLD = AIM   •   RELEASE = FIRE', width * 0.5, height * 0.64);
+      }
+
+      // Aim Dotted Line
+      if (gameState === 'PLAYING' && isAiming) {
+        const gunX = shooter.x + shooter.gunOffsetX;
+        const gunY = shooter.y + shooter.gunOffsetY;
+        ctx.save();
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.moveTo(gunX, gunY);
+        ctx.lineTo(gunX + Math.cos(aimAngle) * 900, gunY + Math.sin(aimAngle) * 900);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Fired Laser Beam
+      lasers.forEach(l => {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 87, 34, ${l.life})`;
+        ctx.lineWidth = 10 * l.life;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255, 235, 59, ${l.life})`;
+        ctx.lineWidth = 4 * l.life;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Bed & Shooter
+      drawBedAndShooter();
+
+      // Target
+      if (target) drawTarget(target);
+
+      // Particles
+      particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Floating Texts (+1 / MISS!)
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = ft.life;
+        ctx.fillStyle = ft.color;
+        ctx.font = '900 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // Menu & Button Controls
+    document.getElementById('play-btn').addEventListener('click', () => {
+      ensureAudioCtx();
+      kills = 0;
+      killsCountEl.textContent = '0';
+      spawnTarget();
+      gameState = 'PLAYING';
+      startScreen.classList.add('hidden');
+      hud.classList.remove('hidden');
+    });
+
+    document.getElementById('pause-btn').addEventListener('click', () => {
+      gameState = 'PAUSED';
+      pauseScreen.classList.remove('hidden');
+    });
+
+    document.getElementById('resume-btn').addEventListener('click', () => {
+      gameState = 'PLAYING';
+      pauseScreen.classList.add('hidden');
+    });
+
+    document.getElementById('menu-btn').addEventListener('click', () => {
+      gameState = 'MENU';
+      pauseScreen.classList.add('hidden');
+      hud.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    });
+
+    document.getElementById('open-custom-menu').addEventListener('click', () => {
+      customPanel.classList.remove('hidden');
+    });
+
+    document.getElementById('open-custom-hud').addEventListener('click', () => {
+      gameState = 'PAUSED';
+      customPanel.classList.remove('hidden');
+    });
+
+    document.getElementById('close-custom-btn').addEventListener('click', () => {
+      customPanel.classList.add('hidden');
+      if (!hud.classList.contains('hidden')) {
+        gameState = 'PLAYING';
+      }
+    });
+
+    loop();
+  </script>
+</body>
+        </html>
